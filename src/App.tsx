@@ -1,6 +1,13 @@
+import { useState } from 'react';
+import { ExamScreen } from '@/components/ExamScreen';
+import { TopScreen } from '@/components/TopScreen';
 import { cn } from '@/utils/cn';
 
+type Screen = 'top' | 'exam';
+
 export default function App() {
+  const [screen, setScreen] = useState<Screen>('top');
+
   return (
     <div className={cn('min-h-screen flex flex-col bg-background text-foreground')}>
       <header className="border-b border-border px-6 py-4">
@@ -8,9 +15,11 @@ export default function App() {
       </header>
 
       <main className="flex-1 flex items-center justify-center p-6">
-        <p className="text-muted-foreground text-center">
-          漢検の過去問・模擬試験の手書き解答および自己採点を補助するWebツールです。
-        </p>
+        {screen === 'top' ? (
+          <TopScreen onStartExam={() => setScreen('exam')} />
+        ) : (
+          <ExamScreen />
+        )}
       </main>
 
       <footer className="border-t border-border px-6 py-4 text-center text-xs text-muted-foreground">
