@@ -172,4 +172,43 @@ describe('HandwritingCanvas', () => {
 
     expect(onStrokeComplete).not.toHaveBeenCalled();
   });
+
+  it('タッチ長押しによる文字選択やコンテキストメニューを防止する', () => {
+    const removeAllRanges = vi.fn();
+    vi.spyOn(window, 'getSelection').mockReturnValue({
+      removeAllRanges,
+    } as unknown as Selection);
+
+    render(
+      <HandwritingCanvas
+        strokes={[]}
+        tool="pen"
+        widthPreset="medium"
+        onStrokeComplete={vi.fn()}
+      />,
+    );
+
+    const canvas = screen.getByLabelText('手書き解答キャンバス');
+    expect(canvas).toHaveClass('no-touch-select');
+
+    const touchStartEvent = new Event('touchstart', { cancelable: true });
+    canvas.dispatchEvent(touchStartEvent);
+    expect(touchStartEvent.defaultPrevented).toBe(true);
+
+    const contextMenuEvent = new MouseEvent('contextmenu', {
+      bubbles: true,
+      cancelable: true,
+    });
+    canvas.dispatchEvent(contextMenuEvent);
+    expect(contextMenuEvent.defaultPrevented).toBe(true);
+
+    fireEvent.pointerDown(canvas, {
+      pointerId: 4,
+      pointerType: 'touch',
+      button: 0,
+      clientX: 50,
+      clientY: 50,
+    });
+    expect(removeAllRanges).toHaveBeenCalledTimes(1);
+  });
 });

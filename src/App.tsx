@@ -9,7 +9,12 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('top');
 
   return (
-    <div className={cn('min-h-screen flex flex-col bg-background text-foreground')}>
+    <div
+      className={cn(
+        'min-h-screen flex flex-col bg-background text-foreground',
+        screen === 'exam' && 'select-none no-touch-select',
+      )}
+    >
       <header className="border-b border-border px-6 py-4">
         <h1 className="text-2xl font-bold tracking-tight">漢字撩戦</h1>
       </header>

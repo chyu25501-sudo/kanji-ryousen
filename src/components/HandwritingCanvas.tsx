@@ -126,7 +126,13 @@ export function HandwritingCanvas({
       syncCanvasSize();
     };
 
+    const preventTouchSelection = (event: TouchEvent) => {
+      event.preventDefault();
+    };
+
     window.addEventListener('resize', handleResize);
+    canvas.addEventListener('touchstart', preventTouchSelection, { passive: false });
+    canvas.addEventListener('touchmove', preventTouchSelection, { passive: false });
 
     let observer: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined') {
@@ -136,6 +142,8 @@ export function HandwritingCanvas({
 
     return () => {
       window.removeEventListener('resize', handleResize);
+      canvas.removeEventListener('touchstart', preventTouchSelection);
+      canvas.removeEventListener('touchmove', preventTouchSelection);
       observer?.disconnect();
     };
   }, [syncCanvasSize]);
@@ -155,6 +163,7 @@ export function HandwritingCanvas({
     }
 
     event.preventDefault();
+    window.getSelection()?.removeAllRanges();
 
     if (sizeRef.current.width <= 0 || sizeRef.current.height <= 0) {
       syncCanvasSize();
@@ -251,8 +260,9 @@ export function HandwritingCanvas({
       onPointerMove={handlePointerMove}
       onPointerUp={finishStroke}
       onPointerCancel={finishStroke}
+      onContextMenu={(event) => event.preventDefault()}
       className={cn(
-        'block aspect-[3/5] w-[min(calc(100vw-11.5rem),380px,calc(72dvh*0.6))] min-w-[175px] touch-none select-none border border-foreground/25 bg-white shadow-xs',
+        'block aspect-[3/5] w-[min(calc(100vw-11.5rem),380px,calc(72dvh*0.6))] min-w-[175px] touch-none select-none no-touch-select border border-foreground/25 bg-white shadow-xs',
         tool === 'eraser' ? 'cursor-cell' : 'cursor-crosshair',
         className,
       )}

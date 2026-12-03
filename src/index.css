@@ -59,3 +59,10 @@
     @apply bg-background text-foreground font-serif antialiased;
   }
 }
+
+.no-touch-select,
+.no-touch-select *:not(input):not(textarea) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}

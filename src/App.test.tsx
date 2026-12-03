@@ -43,7 +43,7 @@ describe('App', () => {
   });
 
   it('「試験を解く」ボタンを押すと手書きキャンバスと操作ボタンのある試験画面へ遷移する', () => {
-    render(<App />);
+    const { container } = render(<App />);
 
     fireEvent.click(screen.getByRole('button', { name: '試験を解く' }));
 
@@ -55,5 +55,6 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'やり直す' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '全部消す' })).toBeInTheDocument();
     expect(screen.getByText(/非公式の学習補助ツールです/)).toBeInTheDocument();
+    expect(container.firstElementChild).toHaveClass('select-none', 'no-touch-select');
   });
 });
