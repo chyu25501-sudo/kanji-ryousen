@@ -262,7 +262,7 @@ export function HandwritingCanvas({
       onPointerCancel={finishStroke}
       onContextMenu={(event) => event.preventDefault()}
       className={cn(
-        'block aspect-[3/5] w-[min(calc(100vw-11.5rem),380px,calc(72dvh*0.6))] min-w-[175px] touch-none select-none no-touch-select border border-foreground/25 bg-white shadow-xs',
+        'block aspect-[3/5] w-[min(calc(100vw-11.5rem),340px,calc(54dvh*0.6))] md:w-[min(calc(100vw-25rem),380px,calc(68dvh*0.6))] min-w-[170px] touch-none select-none no-touch-select border border-foreground/25 bg-white shadow-xs',
         tool === 'eraser' ? 'cursor-cell' : 'cursor-crosshair',
         className,
       )}

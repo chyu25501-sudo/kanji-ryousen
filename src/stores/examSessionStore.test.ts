@@ -1,42 +1,71 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { KANKEN_LEVEL_1_TEMPLATE_ID } from '@/repositories/builtInTemplates';
 import type { Stroke } from '@/types/handwriting';
-import { createInitialCanvasHistory } from '@/utils/canvasHistory';
 import {
   ACTIVE_EXAM_STORAGE_KEY,
+  extractPersistedSession,
   extractPersistedStrokes,
   useExamSessionStore,
 } from './examSessionStore';
 
+function makeStroke(
+  id: string,
+  tool: Stroke['tool'] = 'pen',
+  widthPreset: Stroke['widthPreset'] = 'medium',
+): Stroke {
+  return {
+    id,
+    tool,
+    widthPreset,
+    points: [
+      { x: 0.2, y: 0.3, pressure: 0.5 },
+      { x: 0.4, y: 0.6, pressure: 0.7 },
+    ],
+  };
+}
+
 describe('useExamSessionStore', () => {
   beforeEach(() => {
     window.localStorage.clear();
-    useExamSessionStore.setState({
-      ...createInitialCanvasHistory(),
-      activeTool: 'pen',
-      penWidth: 'medium',
-      eraserWidth: 'medium',
-      storageError: null,
-    });
+    useExamSessionStore.getState().resetSession();
   });
 
-  it('ストロークを追加すると状態とlocalStorageへ反映される', () => {
-    const stroke: Stroke = {
-      id: 'stroke-1',
-      tool: 'pen',
-      widthPreset: 'medium',
-      points: [
-        { x: 0.2, y: 0.3, pressure: 0.5 },
-        { x: 0.4, y: 0.6, pressure: 0.7 },
-      ],
-    };
+  it('初期状態は一級テンプレートの先頭設問が選択されている', () => {
+    const state = useExamSessionStore.getState();
 
-    useExamSessionStore.getState().addStroke(stroke);
+    expect(state.templateId).toBe(KANKEN_LEVEL_1_TEMPLATE_ID);
+    expect(state.currentQuestionId).toBe('sec-1-main-q1');
+    expect(state.historiesByQuestion).toEqual({});
+  });
 
-    expect(useExamSessionStore.getState().strokes).toEqual([stroke]);
+  it('設問を切り替えても各設問の手書きストロークと履歴が独立して保持される', () => {
+    const s1 = makeStroke('s1');
+    const s2 = makeStroke('s2');
+    const s3 = makeStroke('s3');
+
+    const store = useExamSessionStore.getState();
+    store.addStroke(s1);
+    store.selectQuestion('sec-9-2-q1');
+    store.addStroke(s2);
+    store.addStroke(s3);
+    store.undo();
+
+    // 大問（九）問2 ア は s2 のみ残り、redo 履歴に s3 がある
+    const q9History =
+      useExamSessionStore.getState().historiesByQuestion['sec-9-2-q1'];
+    expect(q9History?.strokes).toEqual([s2]);
+    expect(q9History?.redoStack).toHaveLength(1);
+
+    // 大問（一）1 に戻ると s1 が保持されている
+    store.selectQuestion('sec-1-main-q1');
+    const q1History =
+      useExamSessionStore.getState().historiesByQuestion['sec-1-main-q1'];
+    expect(q1History?.strokes).toEqual([s1]);
 
     const saved = window.localStorage.getItem(ACTIVE_EXAM_STORAGE_KEY);
     expect(saved).not.toBeNull();
-    expect(saved).toContain('stroke-1');
+    expect(saved).toContain('sec-1-main-q1');
+    expect(saved).toContain('sec-9-2-q1');
     expect(saved).not.toContain('undoStack');
   });
 
@@ -57,51 +86,58 @@ describe('useExamSessionStore', () => {
     expect(updated.eraserWidth).toBe('thick');
   });
 
-  it('全部消す・一画戻す・やり直すの状態遷移が正しく動作する', () => {
-    const s1: Stroke = {
-      id: 's1',
-      tool: 'pen',
-      widthPreset: 'medium',
-      points: [{ x: 0.1, y: 0.1, pressure: 0.5 }],
-    };
-    const s2: Stroke = {
-      id: 's2',
-      tool: 'eraser',
-      widthPreset: 'thick',
-      points: [{ x: 0.5, y: 0.5, pressure: 0.5 }],
-    };
+  it('全部消す・一画戻す・やり直すの状態遷移が選択中設問で正しく動作する', () => {
+    const s1 = makeStroke('s1', 'pen', 'medium');
+    const s2 = makeStroke('s2', 'eraser', 'thick');
 
     const store = useExamSessionStore.getState();
     store.addStroke(s1);
     store.addStroke(s2);
     store.clearStrokes();
-    expect(useExamSessionStore.getState().strokes).toEqual([]);
+    expect(
+      useExamSessionStore.getState().historiesByQuestion['sec-1-main-q1']
+        ?.strokes,
+    ).toEqual([]);
 
     store.undo();
-    expect(useExamSessionStore.getState().strokes).toEqual([s1, s2]);
+    expect(
+      useExamSessionStore.getState().historiesByQuestion['sec-1-main-q1']
+        ?.strokes,
+    ).toEqual([s1, s2]);
 
     store.undo();
-    expect(useExamSessionStore.getState().strokes).toEqual([s1]);
+    expect(
+      useExamSessionStore.getState().historiesByQuestion['sec-1-main-q1']
+        ?.strokes,
+    ).toEqual([s1]);
 
     store.redo();
-    expect(useExamSessionStore.getState().strokes).toEqual([s1, s2]);
+    expect(
+      useExamSessionStore.getState().historiesByQuestion['sec-1-main-q1']
+        ?.strokes,
+    ).toEqual([s1, s2]);
 
     store.redo();
-    expect(useExamSessionStore.getState().strokes).toEqual([]);
+    expect(
+      useExamSessionStore.getState().historiesByQuestion['sec-1-main-q1']
+        ?.strokes,
+    ).toEqual([]);
   });
 
-  it('旧形式の永続化データから復元する際にデフォルトのtoolとwidthPresetを補完する', () => {
-    const restored = extractPersistedStrokes({
+  it('旧形式（v1単一キャンバス）およびv2永続化データから安全に復元できる', () => {
+    const legacyRestored = extractPersistedSession({
       strokes: [
         {
           id: 'legacy-1',
           points: [{ x: 0.2, y: 0.4, pressure: 0.5 }],
         },
-        { invalid: true },
       ],
     });
-
-    expect(restored).toEqual([
+    expect(legacyRestored.templateId).toBe(KANKEN_LEVEL_1_TEMPLATE_ID);
+    expect(legacyRestored.currentQuestionId).toBe('sec-1-main-q1');
+    expect(
+      legacyRestored.historiesByQuestion['sec-1-main-q1']?.strokes,
+    ).toEqual([
       {
         id: 'legacy-1',
         tool: 'pen',
@@ -109,16 +145,34 @@ describe('useExamSessionStore', () => {
         points: [{ x: 0.2, y: 0.4, pressure: 0.5 }],
       },
     ]);
+
+    const v2Restored = extractPersistedSession({
+      templateId: KANKEN_LEVEL_1_TEMPLATE_ID,
+      currentQuestionId: 'sec-9-2-q10',
+      strokesByQuestion: {
+        'sec-9-2-q10': [makeStroke('k10')],
+        'invalid-question-id': [makeStroke('ignored')],
+      },
+    });
+    expect(v2Restored.currentQuestionId).toBe('sec-9-2-q10');
+    expect(
+      v2Restored.historiesByQuestion['sec-9-2-q10']?.strokes,
+    ).toHaveLength(1);
+    expect(
+      v2Restored.historiesByQuestion['invalid-question-id'],
+    ).toBeUndefined();
+
+    expect(
+      extractPersistedStrokes([
+        { id: 'ok', points: [{ x: 0.1, y: 0.1, pressure: 0.5 }] },
+        { invalid: true },
+      ]),
+    ).toHaveLength(1);
   });
 
   it('一時的なstorageErrorはlocalStorageへ永続化されない', () => {
     useExamSessionStore.setState({ storageError: '容量エラー' });
-    useExamSessionStore.getState().addStroke({
-      id: 'stroke-2',
-      tool: 'pen',
-      widthPreset: 'medium',
-      points: [{ x: 0.5, y: 0.5, pressure: 0.5 }],
-    });
+    useExamSessionStore.getState().addStroke(makeStroke('stroke-2'));
 
     const saved = window.localStorage.getItem(ACTIVE_EXAM_STORAGE_KEY);
     expect(saved).not.toContain('容量エラー');

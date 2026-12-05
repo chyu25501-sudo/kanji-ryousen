@@ -19,7 +19,12 @@ export default function App() {
         <h1 className="text-2xl font-bold tracking-tight">漢字撩戦</h1>
       </header>
 
-      <main className="flex-1 flex items-center justify-center p-6">
+      <main
+        className={cn(
+          'flex-1 flex',
+          screen === 'top' ? 'items-center justify-center p-6' : 'flex-col',
+        )}
+      >
         {screen === 'top' ? (
           <TopScreen onStartExam={() => setScreen('exam')} />
         ) : (

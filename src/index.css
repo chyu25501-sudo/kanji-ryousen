@@ -66,3 +66,12 @@
   user-select: none;
   -webkit-touch-callout: none;
 }
+
+.writing-vertical {
+  writing-mode: vertical-rl;
+}
+
+.tate-chu-yoko {
+  -webkit-text-combine: horizontal;
+  text-combine-upright: all;
+}

@@ -70,6 +70,15 @@ describe('handwriting utilities', () => {
     expect(eraserThin).toBeLessThan(eraserMedium);
     expect(eraserMedium).toBeLessThan(eraserThick);
     expect(eraserThin).toBeGreaterThan(penThin);
+
+    const previewPenMedium = getStrokeSize(
+      { width: 24, height: 40 },
+      'pen',
+      'medium',
+      true,
+    );
+    expect(previewPenMedium).toBeLessThan(penMedium);
+    expect(previewPenMedium).toBeGreaterThan(0);
   });
 
   it('有効なストロークからアウトライン頂点列を生成する', () => {
