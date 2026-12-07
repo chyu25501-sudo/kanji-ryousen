@@ -72,7 +72,7 @@ export function ExamScreen() {
         />
       </div>
 
-      <div className="order-1 flex min-h-0 flex-1 flex-col items-center gap-2 p-2 md:order-2 md:gap-2.5 md:p-3">
+      <div className="order-1 flex min-h-0 flex-1 flex-col items-center gap-2 bg-neutral-100 p-2 md:order-2 md:gap-2.5 md:p-3">
         <div
           className="flex shrink-0 items-center justify-center gap-3"
           role="group"
@@ -97,7 +97,7 @@ export function ExamScreen() {
             className="flex items-baseline gap-1.5 text-sm text-foreground"
             aria-live="polite"
           >
-            <span className="border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground">
+            <span className="border border-border bg-background px-1.5 py-0.5 text-[11px] text-muted-foreground">
               {template.name}
             </span>
             <span className="text-sm font-bold tracking-wider md:text-base">
