@@ -146,3 +146,25 @@ export function findQuestionById(
     (question) => question.id === questionId,
   );
 }
+
+export interface AdjacentQuestions {
+  previous?: ExamQuestion;
+  next?: ExamQuestion;
+}
+
+export function getAdjacentQuestions(
+  questions: readonly ExamQuestion[],
+  currentQuestionId: string,
+): AdjacentQuestions {
+  const index = questions.findIndex(
+    (question) => question.id === currentQuestionId,
+  );
+  if (index < 0) {
+    return {};
+  }
+
+  return {
+    previous: index > 0 ? questions[index - 1] : undefined,
+    next: index < questions.length - 1 ? questions[index + 1] : undefined,
+  };
+}

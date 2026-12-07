@@ -25,8 +25,8 @@ const WIDTH_OPTIONS: ReadonlyArray<{
   { value: 'thick', label: '太', dotClass: 'h-3.5 w-3.5' },
 ];
 
-const baseButtonClass =
-  'flex items-center justify-center gap-2 whitespace-nowrap rounded-none border border-border bg-background px-4 py-2.5 text-sm tracking-wider text-foreground transition-colors touch-manipulation cursor-pointer hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-background';
+const iconButtonClass =
+  'flex h-10 w-11 md:h-11 md:w-12 items-center justify-center rounded-none border border-border bg-background text-foreground transition-colors touch-manipulation cursor-pointer hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-background';
 
 const activeButtonClass =
   'border-foreground bg-foreground text-background hover:bg-foreground/90';
@@ -45,74 +45,75 @@ export function CanvasControls({
 }: CanvasControlsProps) {
   return (
     <div
-      className="flex w-36 flex-col gap-4"
+      className="flex max-h-full shrink-0 flex-col items-center gap-2.5 overflow-y-auto"
       role="region"
       aria-label="手書きキャンバス操作"
     >
-      <div className="flex flex-col gap-2" role="group" aria-label="描画ツール">
+      <div className="flex flex-col gap-1.5" role="group" aria-label="描画ツール">
         <button
           type="button"
           onClick={() => onSelectTool('pen')}
+          aria-label="ペン"
+          title="ペン"
           aria-pressed={activeTool === 'pen'}
           className={cn(
-            baseButtonClass,
+            iconButtonClass,
             activeTool === 'pen' && activeButtonClass,
           )}
         >
           <Pencil className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>ペン</span>
         </button>
 
         <button
           type="button"
           onClick={() => onSelectTool('eraser')}
+          aria-label="消しゴム"
+          title="消しゴム"
           aria-pressed={activeTool === 'eraser'}
           className={cn(
-            baseButtonClass,
+            iconButtonClass,
             activeTool === 'eraser' && activeButtonClass,
           )}
         >
           <Eraser className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>消しゴム</span>
         </button>
       </div>
 
-      <div className="flex flex-col gap-1.5" role="group" aria-label="太さ設定">
-        <p className="text-center text-xs text-muted-foreground">
-          {activeTool === 'pen' ? 'ペンの太さ' : '消しゴムの太さ'}
-        </p>
-        <div className="grid grid-cols-3 gap-1.5">
-          {WIDTH_OPTIONS.map((option) => {
-            const isSelected = currentWidth === option.value;
-            return (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => onSelectWidth(option.value)}
-                aria-pressed={isSelected}
+      <div
+        className="flex flex-col gap-1 border-t border-border pt-2.5"
+        role="group"
+        aria-label={activeTool === 'pen' ? 'ペンの太さ' : '消しゴムの太さ'}
+      >
+        {WIDTH_OPTIONS.map((option) => {
+          const isSelected = currentWidth === option.value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              onClick={() => onSelectWidth(option.value)}
+              aria-label={option.label}
+              title={option.label}
+              aria-pressed={isSelected}
+              className={cn(
+                'flex h-8 w-11 md:h-9 md:w-12 items-center justify-center rounded-none border border-border bg-background text-foreground transition-colors touch-manipulation cursor-pointer hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                isSelected && activeButtonClass,
+              )}
+            >
+              <span
+                aria-hidden="true"
                 className={cn(
-                  'flex flex-col items-center justify-center gap-1 rounded-none border border-border bg-background py-2 text-xs text-foreground transition-colors touch-manipulation cursor-pointer hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-                  isSelected && activeButtonClass,
+                  'rounded-full',
+                  option.dotClass,
+                  isSelected ? 'bg-background' : 'bg-foreground',
                 )}
-              >
-                <span className="flex h-4 items-center justify-center" aria-hidden="true">
-                  <span
-                    className={cn(
-                      'rounded-full',
-                      option.dotClass,
-                      isSelected ? 'bg-background' : 'bg-foreground',
-                    )}
-                  />
-                </span>
-                <span>{option.label}</span>
-              </button>
-            );
-          })}
-        </div>
+              />
+            </button>
+          );
+        })}
       </div>
 
       <div
-        className="flex flex-col gap-2.5 border-t border-border pt-4"
+        className="flex flex-col gap-1.5 border-t border-border pt-2.5"
         role="group"
         aria-label="履歴操作"
       >
@@ -120,33 +121,36 @@ export function CanvasControls({
           type="button"
           onClick={onUndo}
           disabled={!canUndo}
-          className={baseButtonClass}
+          aria-label="一画戻す"
+          title="一画戻す"
+          className={iconButtonClass}
         >
           <Undo2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>一画戻す</span>
         </button>
 
         <button
           type="button"
           onClick={onRedo}
           disabled={!canRedo}
-          className={baseButtonClass}
+          aria-label="やり直す"
+          title="やり直す"
+          className={iconButtonClass}
         >
           <Redo2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>やり直す</span>
         </button>
 
         <button
           type="button"
           onClick={onClear}
           disabled={!canClear}
+          aria-label="全部消す"
+          title="全部消す"
           className={cn(
-            baseButtonClass,
+            iconButtonClass,
             'enabled:hover:border-destructive enabled:hover:text-destructive',
           )}
         >
           <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>全部消す</span>
         </button>
       </div>
     </div>

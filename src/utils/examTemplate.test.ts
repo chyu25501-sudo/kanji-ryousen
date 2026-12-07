@@ -7,6 +7,7 @@ import {
   expandTemplateQuestions,
   findQuestionById,
   formatQuestionNumber,
+  getAdjacentQuestions,
   getTemplateSummary,
 } from './examTemplate';
 
@@ -143,5 +144,33 @@ describe('examTemplate utilities', () => {
     expect(katakanaQuestions.every((q) => q.subSectionId === 'sec-10-2')).toBe(
       true,
     );
+  });
+
+  it('getAdjacentQuestionsで大問・小問をまたいだ前後の設問を取得できる', () => {
+    const questions = expandTemplateQuestions(KANKEN_LEVEL_1_TEMPLATE);
+
+    // 先頭設問
+    const atFirst = getAdjacentQuestions(questions, 'sec-1-main-q1');
+    expect(atFirst.previous).toBeUndefined();
+    expect(atFirst.next?.id).toBe('sec-1-main-q2');
+
+    // 大問またぎ: （一）30 → （二）1
+    const atMajorEnd = getAdjacentQuestions(questions, 'sec-1-main-q30');
+    expect(atMajorEnd.previous?.id).toBe('sec-1-main-q29');
+    expect(atMajorEnd.next?.id).toBe('sec-2-main-q1');
+
+    // 小問またぎ: （四）問1 10 → （四）問2 1
+    const atSubEnd = getAdjacentQuestions(questions, 'sec-4-1-q10');
+    expect(atSubEnd.next?.id).toBe('sec-4-2-q1');
+
+    // 小問・採番形式またぎ: （九）問1 10 → （九）問2 ア
+    const atNineSubEnd = getAdjacentQuestions(questions, 'sec-9-1-q10');
+    expect(atNineSubEnd.next?.id).toBe('sec-9-2-q1');
+    expect(atNineSubEnd.next?.displayLabel).toBe('（九） 問2 ア');
+
+    // 最終設問
+    const atLast = getAdjacentQuestions(questions, 'sec-9-2-q10');
+    expect(atLast.previous?.id).toBe('sec-9-2-q9');
+    expect(atLast.next).toBeUndefined();
   });
 });

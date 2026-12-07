@@ -253,19 +253,25 @@ export function HandwritingCanvas({
   };
 
   return (
-    <canvas
-      ref={canvasRef}
-      aria-label="手書き解答キャンバス"
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={finishStroke}
-      onPointerCancel={finishStroke}
-      onContextMenu={(event) => event.preventDefault()}
+    <div
       className={cn(
-        'block aspect-[3/5] w-[min(calc(100vw-11.5rem),340px,calc(54dvh*0.6))] md:w-[min(calc(100vw-25rem),380px,calc(68dvh*0.6))] min-w-[170px] touch-none select-none no-touch-select border border-foreground/25 bg-white shadow-xs',
-        tool === 'eraser' ? 'cursor-cell' : 'cursor-crosshair',
+        'relative h-full aspect-[1/2] max-w-full min-h-[240px] min-w-[140px]',
         className,
       )}
-    />
+    >
+      <canvas
+        ref={canvasRef}
+        aria-label="手書き解答キャンバス"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={finishStroke}
+        onPointerCancel={finishStroke}
+        onContextMenu={(event) => event.preventDefault()}
+        className={cn(
+          'block h-full w-full touch-none select-none no-touch-select border border-foreground/25 bg-white shadow-xs',
+          tool === 'eraser' ? 'cursor-cell' : 'cursor-crosshair',
+        )}
+      />
+    </div>
   );
 }

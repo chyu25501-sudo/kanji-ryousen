@@ -3,7 +3,7 @@ import type { Stroke } from '@/types/handwriting';
 import { cn } from '@/utils/cn';
 import { drawStrokeOnContext } from '@/utils/handwriting';
 
-const PREVIEW_WIDTH = 24;
+const PREVIEW_WIDTH = 20;
 const PREVIEW_HEIGHT = 40;
 
 interface QuestionStrokePreviewProps {
@@ -63,7 +63,7 @@ export const QuestionStrokePreview = memo(function QuestionStrokePreview({
       <span
         aria-hidden="true"
         className={cn(
-          'block h-10 w-6 shrink-0 border border-foreground/20 bg-white',
+          'block h-8 w-4 md:h-10 md:w-5 shrink-0 border border-foreground/20 bg-white',
           className,
         )}
       />
@@ -75,7 +75,7 @@ export const QuestionStrokePreview = memo(function QuestionStrokePreview({
       ref={canvasRef}
       aria-hidden="true"
       className={cn(
-        'block h-10 w-6 shrink-0 border border-foreground/30 bg-white',
+        'block h-8 w-4 md:h-10 md:w-5 shrink-0 border border-foreground/30 bg-white',
         className,
       )}
     />

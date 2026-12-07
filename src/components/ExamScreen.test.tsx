@@ -107,7 +107,7 @@ describe('ExamScreen', () => {
       'aria-pressed',
       'false',
     );
-    expect(screen.getByText('ペンの太さ')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'ペンの太さ' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '中' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -170,7 +170,9 @@ describe('ExamScreen', () => {
     drawStroke(canvas, 1, 100);
 
     fireEvent.click(screen.getByRole('button', { name: '消しゴム' }));
-    expect(screen.getByText('消しゴムの太さ')).toBeInTheDocument();
+    expect(
+      screen.getByRole('group', { name: '消しゴムの太さ' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '中' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -235,5 +237,43 @@ describe('ExamScreen', () => {
     fireEvent.click(redoButton);
     expect(getCurrentStrokes()).toHaveLength(0);
     expect(redoButton).toBeDisabled();
+  });
+
+  it('前の問題・次の問題ボタンで大問や小問をまたいで設問を切り替えられる', () => {
+    render(<ExamScreen />);
+
+    const prevButton = screen.getByRole('button', { name: '前の問題' });
+    const nextButton = screen.getByRole('button', { name: '次の問題' });
+    const nav = screen.getByRole('navigation', { name: '設問一覧' });
+
+    // 先頭設問では「前の問題」が無効
+    expect(prevButton).toBeDisabled();
+    expect(nextButton).toBeEnabled();
+
+    // 次の問題へ移動 → （一）2
+    fireEvent.click(nextButton);
+    expect(screen.getByText('（一） 2')).toBeInTheDocument();
+    expect(prevButton).toBeEnabled();
+
+    // 大問またぎ: （一）30 → （二）1 → （一）30
+    fireEvent.click(within(nav).getByRole('button', { name: '（一） 30' }));
+    expect(screen.getByText('（一） 30')).toBeInTheDocument();
+    fireEvent.click(nextButton);
+    expect(screen.getByText('（二） 1')).toBeInTheDocument();
+    fireEvent.click(prevButton);
+    expect(screen.getByText('（一） 30')).toBeInTheDocument();
+
+    // 小問またぎ: （九）問1 10 → （九）問2 ア → （九）問1 10
+    fireEvent.click(within(nav).getByRole('button', { name: '（九） 問1 10' }));
+    fireEvent.click(nextButton);
+    expect(screen.getByText('（九） 問2 ア')).toBeInTheDocument();
+    fireEvent.click(prevButton);
+    expect(screen.getByText('（九） 問1 10')).toBeInTheDocument();
+
+    // 最終設問では「次の問題」が無効
+    fireEvent.click(within(nav).getByRole('button', { name: '（九） 問2 コ' }));
+    expect(screen.getByText('（九） 問2 コ')).toBeInTheDocument();
+    expect(nextButton).toBeDisabled();
+    expect(prevButton).toBeEnabled();
   });
 });

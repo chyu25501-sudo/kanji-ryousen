@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useMemo } from 'react';
 import { CanvasControls } from '@/components/CanvasControls';
 import { HandwritingCanvas } from '@/components/HandwritingCanvas';
@@ -7,7 +8,13 @@ import {
   resolveActiveTemplate,
   useExamSessionStore,
 } from '@/stores/examSessionStore';
-import { expandTemplateQuestions } from '@/utils/examTemplate';
+import {
+  expandTemplateQuestions,
+  getAdjacentQuestions,
+} from '@/utils/examTemplate';
+
+const navIconButtonClass =
+  'flex h-8 w-9 shrink-0 items-center justify-center rounded-none border border-border bg-background text-foreground transition-colors touch-manipulation cursor-pointer hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-background';
 
 export function ExamScreen() {
   const templateId = useExamSessionStore((state) => state.templateId);
@@ -52,9 +59,12 @@ export function ExamScreen() {
     return null;
   }
 
+  const { previous: previousQuestion, next: nextQuestion } =
+    getAdjacentQuestions(questions, currentQuestion.id);
+
   return (
-    <div className="flex w-full flex-1 flex-col md:flex-row">
-      <div className="order-2 md:order-1">
+    <div className="flex min-h-0 w-full flex-1 flex-col md:flex-row">
+      <div className="order-2 shrink-0 md:order-1 md:h-full">
         <QuestionList
           template={template}
           currentQuestionId={currentQuestion.id}
@@ -62,23 +72,59 @@ export function ExamScreen() {
         />
       </div>
 
-      <div className="order-1 flex flex-1 flex-col items-center justify-center gap-3 p-3 md:order-2 md:p-6">
+      <div className="order-1 flex min-h-0 flex-1 flex-col items-center gap-2 p-2 md:order-2 md:gap-2.5 md:p-3">
         <div
-          className="flex items-baseline gap-2 text-sm text-foreground"
-          aria-live="polite"
+          className="flex shrink-0 items-center justify-center gap-3"
+          role="group"
+          aria-label="設問移動"
         >
-          <span className="border border-border px-2 py-0.5 text-xs text-muted-foreground">
-            {template.name}
-          </span>
-          <span className="text-base font-bold tracking-wider">
-            {currentQuestion.displayLabel}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            （{currentQuestion.points}点）
-          </span>
+          <button
+            type="button"
+            onClick={() => {
+              if (previousQuestion) {
+                selectQuestion(previousQuestion.id);
+              }
+            }}
+            disabled={!previousQuestion}
+            aria-label="前の問題"
+            title="前の問題"
+            className={navIconButtonClass}
+          >
+            <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </button>
+
+          <div
+            className="flex items-baseline gap-1.5 text-sm text-foreground"
+            aria-live="polite"
+          >
+            <span className="border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground">
+              {template.name}
+            </span>
+            <span className="text-sm font-bold tracking-wider md:text-base">
+              {currentQuestion.displayLabel}
+            </span>
+            <span className="text-[11px] text-muted-foreground">
+              （{currentQuestion.points}点）
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (nextQuestion) {
+                selectQuestion(nextQuestion.id);
+              }
+            }}
+            disabled={!nextQuestion}
+            aria-label="次の問題"
+            title="次の問題"
+            className={navIconButtonClass}
+          >
+            <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </button>
         </div>
 
-        <div className="flex items-start justify-center gap-4">
+        <div className="flex min-h-0 w-full flex-1 items-center justify-center gap-2.5 md:gap-4">
           <HandwritingCanvas
             key={currentQuestion.id}
             strokes={currentHistory.strokes}
@@ -101,7 +147,7 @@ export function ExamScreen() {
         </div>
 
         {storageError && (
-          <p role="alert" className="text-xs text-destructive">
+          <p role="alert" className="shrink-0 text-xs text-destructive">
             {storageError}
           </p>
         )}

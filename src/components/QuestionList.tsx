@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 import {
   EMPTY_STROKES,
   useExamSessionStore,
@@ -47,20 +47,31 @@ const QuestionListItem = memo(function QuestionListItem({
   isSelected,
   onSelect,
 }: QuestionListItemProps) {
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
   const strokes = useExamSessionStore(
     (state) =>
       state.historiesByQuestion[question.id]?.strokes ?? EMPTY_STROKES,
   );
   const isNumeric = /^\d+$/.test(question.questionNumberLabel);
 
+  useEffect(() => {
+    if (isSelected && typeof buttonRef.current?.scrollIntoView === 'function') {
+      buttonRef.current.scrollIntoView({
+        block: 'nearest',
+        inline: 'nearest',
+      });
+    }
+  }, [isSelected]);
+
   return (
     <button
+      ref={buttonRef}
       type="button"
       onClick={() => onSelect(question.id)}
       aria-current={isSelected ? 'true' : undefined}
       aria-label={question.displayLabel}
       className={cn(
-        'flex shrink-0 cursor-pointer flex-col items-center justify-between gap-1 rounded-none border px-1.5 py-1.5 text-xs transition-colors touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring md:w-full md:flex-row md:px-2.5 md:py-1',
+        'flex shrink-0 cursor-pointer flex-col items-center justify-between gap-0.5 rounded-none border px-1 py-1 text-[11px] transition-colors touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring md:w-full md:flex-row md:px-2 md:py-1 md:text-xs',
         isSelected
           ? 'border-foreground bg-foreground/10 font-bold text-foreground'
           : 'border-border bg-background text-foreground hover:bg-accent',
@@ -110,7 +121,7 @@ export function QuestionList({
   return (
     <nav
       aria-label="設問一覧"
-      className="w-full overflow-x-auto border-t border-border bg-muted/20 px-2 py-2 md:h-[calc(100dvh-9.5rem)] md:w-48 md:shrink-0 md:overflow-x-hidden md:overflow-y-auto md:border-t-0 md:border-r md:px-2 md:py-2"
+      className="w-full overflow-x-auto border-t border-border bg-muted/20 px-1.5 py-1.5 md:h-full md:w-44 md:shrink-0 md:overflow-x-hidden md:overflow-y-auto md:border-t-0 md:border-r md:px-2 md:py-2"
     >
       <div className="flex flex-row items-stretch gap-2 md:flex-col md:gap-3">
         {groups.map((group) => (
