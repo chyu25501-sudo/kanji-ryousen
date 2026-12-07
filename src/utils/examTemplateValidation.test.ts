@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { KANKEN_LEVEL_1_TEMPLATE } from '@/repositories/builtInTemplates';
+import { BUILT_IN_TEMPLATES } from '@/repositories/builtInTemplates';
 import { validateExamTemplate } from './examTemplateValidation';
 
 describe('validateExamTemplate', () => {
-  it('一級組み込みテンプレートはバリデーションを通過する', () => {
-    const result = validateExamTemplate(KANKEN_LEVEL_1_TEMPLATE);
-
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.template).toEqual(KANKEN_LEVEL_1_TEMPLATE);
+  it('組み込みテンプレート（一級・準一級）はすべてバリデーションを通過する', () => {
+    for (const preset of BUILT_IN_TEMPLATES) {
+      const result = validateExamTemplate(preset);
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.template).toEqual(preset);
+      }
     }
   });
 

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { KANKEN_LEVEL_1_TEMPLATE } from '@/repositories/builtInTemplates';
+import {
+  KANKEN_LEVEL_1_TEMPLATE,
+  KANKEN_PRE_1_TEMPLATE,
+} from '@/repositories/builtInTemplates';
 import {
   expandTemplateQuestions,
   findQuestionById,
@@ -95,5 +98,50 @@ describe('examTemplate utilities', () => {
       points: 1,
     });
     expect(findQuestionById(KANKEN_LEVEL_1_TEMPLATE, 'unknown-id')).toBeUndefined();
+  });
+
+  it('準一級テンプレートは大問10・全130問・合計200点で、大問（十）問2のみカタカナ採番である', () => {
+    expect(getTemplateSummary(KANKEN_PRE_1_TEMPLATE)).toEqual({
+      majorSectionCount: 10,
+      totalQuestions: 130,
+      totalPoints: 200,
+    });
+
+    const questions = expandTemplateQuestions(KANKEN_PRE_1_TEMPLATE);
+    expect(questions).toHaveLength(130);
+    expect(new Set(questions.map((q) => q.id)).size).toBe(130);
+
+    const expectedBlocks = [
+      { subId: 'sec-1-main', count: 30, points: 1, first: '（一） 1', last: '（一） 30' },
+      { subId: 'sec-2-main', count: 10, points: 1, first: '（二） 1', last: '（二） 10' },
+      { subId: 'sec-3-main', count: 10, points: 1, first: '（三） 1', last: '（三） 10' },
+      { subId: 'sec-4-main', count: 5, points: 2, first: '（四） 1', last: '（四） 5' },
+      { subId: 'sec-5-main', count: 20, points: 2, first: '（五） 1', last: '（五） 20' },
+      { subId: 'sec-6-main', count: 5, points: 2, first: '（六） 1', last: '（六） 5' },
+      { subId: 'sec-7-1', count: 10, points: 2, first: '（七） 問1 1', last: '（七） 問1 10' },
+      { subId: 'sec-7-2', count: 5, points: 2, first: '（七） 問2 1', last: '（七） 問2 5' },
+      { subId: 'sec-8-main', count: 10, points: 2, first: '（八） 1', last: '（八） 10' },
+      { subId: 'sec-9-main', count: 10, points: 2, first: '（九） 1', last: '（九） 10' },
+      { subId: 'sec-10-1', count: 5, points: 2, first: '（十） 問1 1', last: '（十） 問1 5' },
+      { subId: 'sec-10-2', count: 10, points: 1, first: '（十） 問2 ア', last: '（十） 問2 コ' },
+    ];
+
+    for (const block of expectedBlocks) {
+      const blockQuestions = questions.filter((q) => q.subSectionId === block.subId);
+      expect(blockQuestions).toHaveLength(block.count);
+      expect(blockQuestions.every((q) => q.points === block.points)).toBe(true);
+      expect(blockQuestions[0]?.displayLabel).toBe(block.first);
+      expect(blockQuestions[blockQuestions.length - 1]?.displayLabel).toBe(
+        block.last,
+      );
+    }
+
+    const katakanaQuestions = questions.filter((q) =>
+      /^[ア-ン]/.test(q.questionNumberLabel),
+    );
+    expect(katakanaQuestions).toHaveLength(10);
+    expect(katakanaQuestions.every((q) => q.subSectionId === 'sec-10-2')).toBe(
+      true,
+    );
   });
 });

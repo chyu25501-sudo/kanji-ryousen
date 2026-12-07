@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { StateStorage } from 'zustand/middleware';
 import { createSafeLocalStorage } from '@/utils/safeStorage';
-import { KANKEN_LEVEL_1_TEMPLATE_ID } from './builtInTemplates';
+import {
+  BUILT_IN_TEMPLATES,
+  KANKEN_LEVEL_1_TEMPLATE_ID,
+  KANKEN_PRE_1_TEMPLATE_ID,
+} from './builtInTemplates';
 import {
   createExamTemplateRepository,
   CUSTOM_TEMPLATES_STORAGE_KEY,
@@ -65,13 +69,16 @@ describe('examTemplateRepository', () => {
     storage = createMemoryStateStorage();
   });
 
-  it('組み込みテンプレートとして「一級」を取得でき、返却値の変更が元データへ影響しない', () => {
+  it('組み込みテンプレートとして「一級」「準一級」を取得でき、返却値の変更が元データへ影響しない', () => {
     const repo = createExamTemplateRepository(storage);
 
     const templates = repo.listTemplates();
-    expect(templates).toHaveLength(1);
-    expect(templates[0]?.id).toBe(KANKEN_LEVEL_1_TEMPLATE_ID);
-    expect(templates[0]?.name).toBe('一級');
+    expect(templates).toHaveLength(BUILT_IN_TEMPLATES.length);
+    expect(templates.map((t) => t.id)).toEqual([
+      KANKEN_LEVEL_1_TEMPLATE_ID,
+      KANKEN_PRE_1_TEMPLATE_ID,
+    ]);
+    expect(templates.map((t) => t.name)).toEqual(['一級', '準一級']);
 
     const level1 = repo.getTemplateById(KANKEN_LEVEL_1_TEMPLATE_ID);
     expect(level1).toBeDefined();
@@ -79,6 +86,7 @@ describe('examTemplateRepository', () => {
       level1.name = '改ざんテスト';
     }
     expect(repo.getTemplateById(KANKEN_LEVEL_1_TEMPLATE_ID)?.name).toBe('一級');
+    expect(repo.getTemplateById(KANKEN_PRE_1_TEMPLATE_ID)?.name).toBe('準一級');
   });
 
   it('カスタムテンプレートの作成・更新・一覧取得・削除ができる', () => {
@@ -86,7 +94,7 @@ describe('examTemplateRepository', () => {
 
     const created = repo.saveCustomTemplate(createSampleCustomTemplate());
     expect(created.ok).toBe(true);
-    expect(repo.listTemplates()).toHaveLength(2);
+    expect(repo.listTemplates()).toHaveLength(BUILT_IN_TEMPLATES.length + 1);
     expect(repo.listCustomTemplates()).toHaveLength(1);
     expect(repo.getTemplateById('custom-practice-1')?.isBuiltIn).toBe(false);
 
