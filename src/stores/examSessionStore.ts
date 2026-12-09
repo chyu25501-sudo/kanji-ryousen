@@ -33,13 +33,17 @@ export const EMPTY_CANVAS_HISTORY: CanvasHistoryState = Object.freeze({
   redoStack: [],
 });
 
+export type ExamSessionPhase = 'idle' | 'exam' | 'grading';
+
 interface PersistedExamSession {
+  phase: ExamSessionPhase;
   templateId: string;
   currentQuestionId: string;
   strokesByQuestion: Record<string, Stroke[]>;
 }
 
 interface ExamSessionState {
+  phase: ExamSessionPhase;
   templateId: string;
   currentQuestionId: string;
   historiesByQuestion: Record<string, CanvasHistoryState>;
@@ -47,6 +51,8 @@ interface ExamSessionState {
   penWidth: StrokeWidthPreset;
   eraserWidth: StrokeWidthPreset;
   storageError: string | null;
+  startExam: () => void;
+  startGrading: () => void;
   selectQuestion: (questionId: string) => void;
   addStroke: (stroke: Stroke) => void;
   undo: () => void;
@@ -118,9 +124,14 @@ export function extractPersistedStrokes(rawStrokes: unknown): Stroke[] {
     .filter((stroke): stroke is Stroke => stroke !== null);
 }
 
+export function isExamSessionPhase(value: unknown): value is ExamSessionPhase {
+  return value === 'idle' || value === 'exam' || value === 'grading';
+}
+
 export function extractPersistedSession(
   persistedState: unknown,
 ): {
+  phase: ExamSessionPhase;
   templateId: string;
   currentQuestionId: string;
   historiesByQuestion: Record<string, CanvasHistoryState>;
@@ -130,6 +141,7 @@ export function extractPersistedSession(
 
   if (typeof persistedState !== 'object' || persistedState === null) {
     return {
+      phase: 'idle',
       templateId: defaultTemplate.id,
       currentQuestionId: defaultQuestionId,
       historiesByQuestion: {},
@@ -137,6 +149,9 @@ export function extractPersistedSession(
   }
 
   const record = persistedState as Record<string, unknown>;
+  const phase: ExamSessionPhase = isExamSessionPhase(record.phase)
+    ? record.phase
+    : 'idle';
   const templateId =
     typeof record.templateId === 'string' && record.templateId.trim().length > 0
       ? record.templateId
@@ -181,6 +196,7 @@ export function extractPersistedSession(
   }
 
   return {
+    phase,
     templateId: template.id,
     currentQuestionId,
     historiesByQuestion,
@@ -229,6 +245,7 @@ const DEFAULT_FIRST_QUESTION_ID = getFirstQuestionId(KANKEN_LEVEL_1_TEMPLATE);
 export const useExamSessionStore = create<ExamSessionState>()(
   persist(
     (set) => ({
+      phase: 'idle',
       templateId: KANKEN_LEVEL_1_TEMPLATE_ID,
       currentQuestionId: DEFAULT_FIRST_QUESTION_ID,
       historiesByQuestion: {},
@@ -236,6 +253,8 @@ export const useExamSessionStore = create<ExamSessionState>()(
       penWidth: 'medium',
       eraserWidth: 'medium',
       storageError: null,
+      startExam: () => set({ phase: 'exam' }),
+      startGrading: () => set({ phase: 'grading' }),
       selectQuestion: (questionId) =>
         set((state) => {
           if (state.currentQuestionId === questionId) {
@@ -263,6 +282,7 @@ export const useExamSessionStore = create<ExamSessionState>()(
       resetSession: (templateId = KANKEN_LEVEL_1_TEMPLATE_ID) => {
         const template = resolveActiveTemplate(templateId);
         set({
+          phase: 'idle',
           templateId: template.id,
           currentQuestionId: getFirstQuestionId(template),
           historiesByQuestion: {},
@@ -283,6 +303,7 @@ export const useExamSessionStore = create<ExamSessionState>()(
         }),
       ),
       partialize: (state): PersistedExamSession => ({
+        phase: state.phase,
         templateId: state.templateId,
         currentQuestionId: state.currentQuestionId,
         strokesByQuestion: serializeStrokesByQuestion(state.historiesByQuestion),

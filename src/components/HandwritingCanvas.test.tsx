@@ -211,4 +211,44 @@ describe('HandwritingCanvas', () => {
     });
     expect(removeAllRanges).toHaveBeenCalledTimes(1);
   });
+
+  it('readOnly時は閲覧専用となりポインター入力で書き込めない', () => {
+    const onStrokeComplete = vi.fn();
+    render(
+      <HandwritingCanvas
+        strokes={[]}
+        tool="pen"
+        widthPreset="medium"
+        readOnly
+        onStrokeComplete={onStrokeComplete}
+      />,
+    );
+
+    const canvas = screen.getByLabelText('手書き解答キャンバス');
+    expect(canvas).toHaveAttribute('aria-readonly', 'true');
+
+    fireEvent.pointerDown(canvas, {
+      pointerId: 5,
+      pointerType: 'pen',
+      button: 0,
+      clientX: 100,
+      clientY: 100,
+      pressure: 0.5,
+    });
+    fireEvent.pointerMove(canvas, {
+      pointerId: 5,
+      pointerType: 'pen',
+      clientX: 150,
+      clientY: 200,
+      pressure: 0.6,
+    });
+    fireEvent.pointerUp(canvas, {
+      pointerId: 5,
+      pointerType: 'pen',
+      clientX: 150,
+      clientY: 200,
+    });
+
+    expect(onStrokeComplete).not.toHaveBeenCalled();
+  });
 });

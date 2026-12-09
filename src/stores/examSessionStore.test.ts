@@ -30,12 +30,29 @@ describe('useExamSessionStore', () => {
     useExamSessionStore.getState().resetSession();
   });
 
-  it('初期状態は一級テンプレートの先頭設問が選択されている', () => {
+  it('初期状態は一級テンプレートの先頭設問が選択され、phaseはidleである', () => {
     const state = useExamSessionStore.getState();
 
+    expect(state.phase).toBe('idle');
     expect(state.templateId).toBe(KANKEN_LEVEL_1_TEMPLATE_ID);
     expect(state.currentQuestionId).toBe('sec-1-main-q1');
     expect(state.historiesByQuestion).toEqual({});
+  });
+
+  it('startExam・startGradingでphaseが遷移しlocalStorageへ永続化される', () => {
+    const store = useExamSessionStore.getState();
+
+    store.startExam();
+    expect(useExamSessionStore.getState().phase).toBe('exam');
+    expect(window.localStorage.getItem(ACTIVE_EXAM_STORAGE_KEY)).toContain(
+      '"phase":"exam"',
+    );
+
+    store.startGrading();
+    expect(useExamSessionStore.getState().phase).toBe('grading');
+    expect(window.localStorage.getItem(ACTIVE_EXAM_STORAGE_KEY)).toContain(
+      '"phase":"grading"',
+    );
   });
 
   it('設問を切り替えても各設問の手書きストロークと履歴が独立して保持される', () => {
@@ -147,6 +164,7 @@ describe('useExamSessionStore', () => {
     ]);
 
     const v2Restored = extractPersistedSession({
+      phase: 'grading',
       templateId: KANKEN_LEVEL_1_TEMPLATE_ID,
       currentQuestionId: 'sec-9-2-q10',
       strokesByQuestion: {
@@ -154,6 +172,7 @@ describe('useExamSessionStore', () => {
         'invalid-question-id': [makeStroke('ignored')],
       },
     });
+    expect(v2Restored.phase).toBe('grading');
     expect(v2Restored.currentQuestionId).toBe('sec-9-2-q10');
     expect(
       v2Restored.historiesByQuestion['sec-9-2-q10']?.strokes,

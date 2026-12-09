@@ -13,10 +13,17 @@ import {
   getAdjacentQuestions,
 } from '@/utils/examTemplate';
 
+export type ExamScreenMode = 'solving' | 'grading';
+
+interface ExamScreenProps {
+  mode?: ExamScreenMode;
+}
+
 const navIconButtonClass =
   'flex h-8 w-9 shrink-0 items-center justify-center rounded-none border border-border bg-background text-foreground transition-colors touch-manipulation cursor-pointer hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-background';
 
-export function ExamScreen() {
+export function ExamScreen({ mode = 'solving' }: ExamScreenProps) {
+  const isGrading = mode === 'grading';
   const templateId = useExamSessionStore((state) => state.templateId);
   const currentQuestionId = useExamSessionStore(
     (state) => state.currentQuestionId,
@@ -130,20 +137,23 @@ export function ExamScreen() {
             strokes={currentHistory.strokes}
             tool={activeTool}
             widthPreset={currentWidth}
+            readOnly={isGrading}
             onStrokeComplete={addStroke}
           />
-          <CanvasControls
-            activeTool={activeTool}
-            currentWidth={currentWidth}
-            canUndo={canUndo}
-            canRedo={canRedo}
-            canClear={canClear}
-            onSelectTool={setActiveTool}
-            onSelectWidth={(width) => setStrokeWidth(activeTool, width)}
-            onUndo={undo}
-            onRedo={redo}
-            onClear={clearStrokes}
-          />
+          {!isGrading && (
+            <CanvasControls
+              activeTool={activeTool}
+              currentWidth={currentWidth}
+              canUndo={canUndo}
+              canRedo={canRedo}
+              canClear={canClear}
+              onSelectTool={setActiveTool}
+              onSelectWidth={(width) => setStrokeWidth(activeTool, width)}
+              onUndo={undo}
+              onRedo={redo}
+              onClear={clearStrokes}
+            />
+          )}
         </div>
 
         {storageError && (

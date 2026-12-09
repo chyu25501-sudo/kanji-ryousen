@@ -23,6 +23,7 @@ interface HandwritingCanvasProps {
   tool: DrawingTool;
   widthPreset: StrokeWidthPreset;
   onStrokeComplete: (stroke: Stroke) => void;
+  readOnly?: boolean;
   className?: string;
 }
 
@@ -31,6 +32,7 @@ export function HandwritingCanvas({
   tool,
   widthPreset,
   onStrokeComplete,
+  readOnly = false,
   className,
 }: HandwritingCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -149,6 +151,10 @@ export function HandwritingCanvas({
   }, [syncCanvasSize]);
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (readOnly) {
+      return;
+    }
+
     if (event.pointerType === 'mouse' && event.button !== 0) {
       return;
     }
@@ -187,7 +193,7 @@ export function HandwritingCanvas({
   };
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLCanvasElement>) => {
-    if (activePointerIdRef.current !== event.pointerId) {
+    if (readOnly || activePointerIdRef.current !== event.pointerId) {
       return;
     }
 
@@ -221,7 +227,7 @@ export function HandwritingCanvas({
   };
 
   const finishStroke = (event: ReactPointerEvent<HTMLCanvasElement>) => {
-    if (activePointerIdRef.current !== event.pointerId) {
+    if (readOnly || activePointerIdRef.current !== event.pointerId) {
       return;
     }
 
@@ -262,6 +268,7 @@ export function HandwritingCanvas({
       <canvas
         ref={canvasRef}
         aria-label="手書き解答キャンバス"
+        aria-readonly={readOnly || undefined}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={finishStroke}
@@ -269,7 +276,11 @@ export function HandwritingCanvas({
         onContextMenu={(event) => event.preventDefault()}
         className={cn(
           'block h-full w-full touch-none select-none no-touch-select border border-foreground/25 bg-white shadow-xs',
-          tool === 'eraser' ? 'cursor-cell' : 'cursor-crosshair',
+          readOnly
+            ? 'cursor-default'
+            : tool === 'eraser'
+              ? 'cursor-cell'
+              : 'cursor-crosshair',
         )}
       />
     </div>

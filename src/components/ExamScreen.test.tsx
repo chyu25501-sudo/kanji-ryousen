@@ -276,4 +276,28 @@ describe('ExamScreen', () => {
     expect(nextButton).toBeDisabled();
     expect(prevButton).toBeEnabled();
   });
+
+  it('採点モードでは操作パネルを非表示にしキャンバスを閲覧専用にするが、設問移動は継続できる', () => {
+    render(<ExamScreen mode="grading" />);
+
+    expect(screen.queryByRole('button', { name: 'ペン' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '消しゴム' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '一画戻す' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'やり直す' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '全部消す' })).not.toBeInTheDocument();
+
+    const canvas = screen.getByLabelText('手書き解答キャンバス');
+    expect(canvas).toHaveAttribute('aria-readonly', 'true');
+    mockCanvasRect(canvas);
+    drawStroke(canvas, 1, 100);
+    expect(getCurrentStrokes()).toHaveLength(0);
+
+    // 設問リスト・前後ボタンによる移動は引き続き機能する
+    fireEvent.click(screen.getByRole('button', { name: '次の問題' }));
+    expect(screen.getByText('（一） 2')).toBeInTheDocument();
+
+    const nav = screen.getByRole('navigation', { name: '設問一覧' });
+    fireEvent.click(within(nav).getByRole('button', { name: '（九） 問2 ア' }));
+    expect(screen.getByText('（九） 問2 ア')).toBeInTheDocument();
+  });
 });
