@@ -115,6 +115,13 @@ describe('ExamScreen', () => {
     expect(screen.getByRole('button', { name: '一画戻す' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'やり直す' })).toBeDisabled();
     expect(screen.getByRole('button', { name: '全部消す' })).toBeDisabled();
+    expect(
+      screen.queryByRole('button', { name: '正解（○）' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: '不正解（×）' }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('採点結果サマリー')).not.toBeInTheDocument();
   });
 
   it('設問リストから別の設問へ切り替え、設問ごとに手書き内容と縮小プレビューを独立保持できる', () => {
@@ -138,7 +145,7 @@ describe('ExamScreen', () => {
 
     // （九）問2 ア へ切り替える → まっさらなキャンバスに切り替わる
     fireEvent.click(q9KatakanaButton);
-    expect(screen.getByText('（九） 問2 ア')).toBeInTheDocument();
+    expect(screen.getByLabelText('現在の設問')).toHaveTextContent('（九） 問2 ア');
     expect(q9KatakanaButton).toHaveAttribute('aria-current', 'true');
     expect(getCurrentStrokes()).toHaveLength(0);
     expect(screen.getByRole('button', { name: '一画戻す' })).toBeDisabled();
@@ -266,13 +273,13 @@ describe('ExamScreen', () => {
     // 小問またぎ: （九）問1 10 → （九）問2 ア → （九）問1 10
     fireEvent.click(within(nav).getByRole('button', { name: '（九） 問1 10' }));
     fireEvent.click(nextButton);
-    expect(screen.getByText('（九） 問2 ア')).toBeInTheDocument();
+    expect(screen.getByLabelText('現在の設問')).toHaveTextContent('（九） 問2 ア');
     fireEvent.click(prevButton);
-    expect(screen.getByText('（九） 問1 10')).toBeInTheDocument();
+    expect(screen.getByLabelText('現在の設問')).toHaveTextContent('（九） 問1 10');
 
     // 最終設問では「次の問題」が無効
     fireEvent.click(within(nav).getByRole('button', { name: '（九） 問2 コ' }));
-    expect(screen.getByText('（九） 問2 コ')).toBeInTheDocument();
+    expect(screen.getByLabelText('現在の設問')).toHaveTextContent('（九） 問2 コ');
     expect(nextButton).toBeDisabled();
     expect(prevButton).toBeEnabled();
   });
@@ -294,10 +301,103 @@ describe('ExamScreen', () => {
 
     // 設問リスト・前後ボタンによる移動は引き続き機能する
     fireEvent.click(screen.getByRole('button', { name: '次の問題' }));
-    expect(screen.getByText('（一） 2')).toBeInTheDocument();
+    expect(screen.getByLabelText('現在の設問')).toHaveTextContent('（一） 2');
 
     const nav = screen.getByRole('navigation', { name: '設問一覧' });
     fireEvent.click(within(nav).getByRole('button', { name: '（九） 問2 ア' }));
-    expect(screen.getByText('（九） 問2 ア')).toBeInTheDocument();
+    expect(screen.getByLabelText('現在の設問')).toHaveTextContent('（九） 問2 ア');
+  });
+
+  it('採点モードで○/×ボタンによる問題ごとの正誤入力と設問リストへの反映・解除ができる', () => {
+    render(<ExamScreen mode="grading" />);
+
+    const nav = screen.getByRole('navigation', { name: '設問一覧' });
+    const q1Item = within(nav).getByRole('button', { name: '（一） 1' });
+    const q2Item = within(nav).getByRole('button', { name: '（一） 2' });
+    const correctButton = screen.getByRole('button', { name: '正解（○）' });
+    const incorrectButton = screen.getByRole('button', { name: '不正解（×）' });
+
+    expect(correctButton).toHaveAttribute('aria-pressed', 'false');
+    expect(incorrectButton).toHaveAttribute('aria-pressed', 'false');
+    expect(q1Item).not.toHaveAttribute('data-grade');
+
+    // （一）1 を ○ にする
+    fireEvent.click(correctButton);
+    expect(correctButton).toHaveAttribute('aria-pressed', 'true');
+    expect(q1Item).toHaveAttribute('data-grade', 'correct');
+    expect(q1Item).toHaveTextContent('○');
+
+    // （一）2 へ移動して × にする
+    fireEvent.click(screen.getByRole('button', { name: '次の問題' }));
+    expect(correctButton).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(incorrectButton);
+    expect(incorrectButton).toHaveAttribute('aria-pressed', 'true');
+    expect(q2Item).toHaveAttribute('data-grade', 'incorrect');
+    expect(q2Item).toHaveTextContent('×');
+    expect(q1Item).toHaveAttribute('data-grade', 'correct');
+
+    // （一）1 に戻ると ○ 状態が保持されており、再押下で解除できる
+    fireEvent.click(q1Item);
+    expect(correctButton).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(correctButton);
+    expect(correctButton).toHaveAttribute('aria-pressed', 'false');
+    expect(q1Item).not.toHaveAttribute('data-grade');
+  });
+
+  it('正誤入力に応じてメイン画面の合計・大問・小問スコアと設問リストの各スコアが動的に更新される', () => {
+    render(<ExamScreen mode="grading" />);
+
+    const summary = screen.getByLabelText('採点結果サマリー');
+    const nav = screen.getByRole('navigation', { name: '設問一覧' });
+    const correctButton = screen.getByRole('button', { name: '正解（○）' });
+    const incorrectButton = screen.getByRole('button', { name: '不正解（×）' });
+
+    // 初期状態（（一）1）
+    expect(summary).toHaveTextContent('合計 0/200');
+    expect(summary).toHaveTextContent('（一） 0/30');
+    expect(nav.querySelector('[data-score-section="sec-1"]')).toHaveTextContent('0/30');
+    expect(nav.querySelector('[data-score-section="sec-4"]')).toHaveTextContent('0/30');
+    expect(nav.querySelector('[data-score-section="sec-4-1"]')).toHaveTextContent('0/20');
+    expect(nav.querySelector('[data-score-section="sec-4-2"]')).toHaveTextContent('0/10');
+
+    // （一）1（1点）を正解にする
+    fireEvent.click(correctButton);
+    expect(summary).toHaveTextContent('合計 1/200');
+    expect(summary).toHaveTextContent('（一） 1/30');
+    expect(nav.querySelector('[data-score-section="sec-1"]')).toHaveTextContent('1/30');
+
+    // （四）問1 1（2点）へ移動して正解にする
+    fireEvent.click(within(nav).getByRole('button', { name: '（四） 問1 1' }));
+    const headerSubBox = document.querySelector('[data-subsection-box="header"]');
+    expect(headerSubBox).toHaveTextContent('問1');
+    expect(headerSubBox).toHaveClass('border');
+    const listSubBox = nav.querySelector(
+      '[data-score-section="sec-4-1"] [data-subsection-box="list"]',
+    );
+    expect(listSubBox).toHaveTextContent('問1');
+    expect(listSubBox).toHaveClass('border');
+
+    fireEvent.click(correctButton);
+    expect(summary).toHaveTextContent('合計 3/200');
+    expect(summary).toHaveTextContent('（四） 2/30');
+    expect(summary).toHaveTextContent('問1 2/20');
+    expect(nav.querySelector('[data-score-section="sec-4"]')).toHaveTextContent('2/30');
+    expect(nav.querySelector('[data-score-section="sec-4-1"]')).toHaveTextContent('2/20');
+
+    // （四）問2 1（2点）へ移動して正解→不正解へ変更
+    fireEvent.click(within(nav).getByRole('button', { name: '（四） 問2 1' }));
+    fireEvent.click(correctButton);
+    expect(summary).toHaveTextContent('合計 5/200');
+    expect(summary).toHaveTextContent('（四） 4/30');
+    expect(summary).toHaveTextContent('問2 2/10');
+    expect(nav.querySelector('[data-score-section="sec-4"]')).toHaveTextContent('4/30');
+    expect(nav.querySelector('[data-score-section="sec-4-2"]')).toHaveTextContent('2/10');
+
+    fireEvent.click(incorrectButton);
+    expect(summary).toHaveTextContent('合計 3/200');
+    expect(summary).toHaveTextContent('（四） 2/30');
+    expect(summary).toHaveTextContent('問2 0/10');
+    expect(nav.querySelector('[data-score-section="sec-4"]')).toHaveTextContent('2/30');
+    expect(nav.querySelector('[data-score-section="sec-4-2"]')).toHaveTextContent('0/10');
   });
 });

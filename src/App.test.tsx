@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useExamHistoryStore } from '@/stores/examHistoryStore';
 import {
   ACTIVE_EXAM_STORAGE_KEY,
   useExamSessionStore,
@@ -10,6 +11,7 @@ describe('App', () => {
   beforeEach(() => {
     window.localStorage.clear();
     useExamSessionStore.getState().resetSession();
+    useExamHistoryStore.setState({ records: [], storageError: null });
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
       setTransform: vi.fn(),
       clearRect: vi.fn(),
@@ -78,13 +80,15 @@ describe('App', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '採点する' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'ペン' })).not.toBeInTheDocument();
-    expect(screen.getByText('自己採点')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '採点を確定' })).toBeInTheDocument();
     expect(screen.getByLabelText('手書き解答キャンバス')).toHaveAttribute(
       'aria-readonly',
       'true',
     );
     expect(screen.getByRole('navigation', { name: '設問一覧' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '次の問題' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '正解（○）' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '不正解（×）' })).toBeInTheDocument();
   });
 
   it('再読み込み時に直前が試験画面だった場合はトップ画面を経由せず試験画面を直接表示する', async () => {
@@ -130,11 +134,74 @@ describe('App', () => {
     expect(screen.queryByRole('button', { name: '試験を解く' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '採点する' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'ペン' })).not.toBeInTheDocument();
-    expect(screen.getByText('自己採点')).toBeInTheDocument();
-    expect(screen.getByText('（九） 問2 ア')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '採点を確定' })).toBeInTheDocument();
+    expect(screen.getByLabelText('現在の設問')).toHaveTextContent('（九） 問2 ア');
     expect(screen.getByLabelText('手書き解答キャンバス')).toHaveAttribute(
       'aria-readonly',
       'true',
+    );
+  });
+
+  it('採点画面で「採点を確定」から確認ダイアログを経て結果画面へ遷移し、結果画面では手書き座標を保持したままトップ復帰時に破棄する', () => {
+    render(<App />);
+
+    // 試験開始→1画書いて採点画面へ
+    fireEvent.click(screen.getByRole('button', { name: '試験を解く' }));
+    act(() => {
+      useExamSessionStore.getState().addStroke({
+        id: 'stroke-disposable',
+        tool: 'pen',
+        widthPreset: 'medium',
+        points: [{ x: 0.5, y: 0.5, pressure: 0.5 }],
+      });
+    });
+    fireEvent.click(screen.getByRole('button', { name: '採点する' }));
+    fireEvent.click(screen.getByRole('button', { name: 'はい' }));
+
+    // （一）1（1点）と（四）問1 1（2点）を正解にする
+    fireEvent.click(screen.getByRole('button', { name: '正解（○）' }));
+    const nav = screen.getByRole('navigation', { name: '設問一覧' });
+    fireEvent.click(within(nav).getByRole('button', { name: '（四） 問1 1' }));
+    fireEvent.click(screen.getByRole('button', { name: '正解（○）' }));
+
+    // 「採点を確定」押下 → 注意文付き確認ダイアログ
+    fireEvent.click(screen.getByRole('button', { name: '採点を確定' }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('採点を確定して結果を表示しますか？');
+    expect(dialog).toHaveTextContent('未採点の問題が128問あります');
+    expect(dialog).toHaveTextContent('あとから変更できません');
+
+    // 「いいえ」→ 採点画面のまま
+    fireEvent.click(screen.getByRole('button', { name: 'いいえ' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '採点を確定' })).toBeInTheDocument();
+
+    // 再度「採点を確定」→「はい」で結果画面へ遷移
+    fireEvent.click(screen.getByRole('button', { name: '採点を確定' }));
+    fireEvent.click(screen.getByRole('button', { name: 'はい' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: '合計得点' })).toHaveTextContent(
+      '3/200点',
+    );
+    expect(
+      screen.getByRole('region', { name: '大問ごとの得点' }),
+    ).toHaveTextContent('（一）1/30点');
+
+    // 結果画面表示時点では結果シート出力用に手書き座標を保持し、履歴ストアには軽量レコードのみ保存されている
+    expect(
+      useExamSessionStore.getState().historiesByQuestion['sec-1-main-q1']
+        ?.strokes,
+    ).toHaveLength(1);
+    expect(useExamHistoryStore.getState().records).toHaveLength(1);
+    expect(useExamHistoryStore.getState().records[0]?.totalEarned).toBe(3);
+
+    // 「トップへ戻る」で手書き座標を破棄してトップ画面へ戻る
+    fireEvent.click(screen.getByRole('button', { name: 'トップへ戻る' }));
+    expect(screen.getByRole('button', { name: '試験を解く' })).toBeInTheDocument();
+    expect(useExamSessionStore.getState().historiesByQuestion).toEqual({});
+    expect(window.localStorage.getItem(ACTIVE_EXAM_STORAGE_KEY)).not.toContain(
+      'stroke-disposable',
     );
   });
 });

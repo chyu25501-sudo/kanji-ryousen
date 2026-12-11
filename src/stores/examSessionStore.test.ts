@@ -181,6 +181,23 @@ describe('useExamSessionStore', () => {
       v2Restored.historiesByQuestion['invalid-question-id'],
     ).toBeUndefined();
 
+    const gradedRestored = extractPersistedSession({
+      phase: 'grading',
+      templateId: KANKEN_LEVEL_1_TEMPLATE_ID,
+      currentQuestionId: 'sec-1-main-q1',
+      strokesByQuestion: {},
+      gradesByQuestion: {
+        'sec-1-main-q1': 'correct',
+        'sec-1-main-q2': 'incorrect',
+        'sec-1-main-q3': 'unknown',
+        'invalid-id': 'correct',
+      },
+    });
+    expect(gradedRestored.gradesByQuestion).toEqual({
+      'sec-1-main-q1': 'correct',
+      'sec-1-main-q2': 'incorrect',
+    });
+
     expect(
       extractPersistedStrokes([
         { id: 'ok', points: [{ x: 0.1, y: 0.1, pressure: 0.5 }] },
@@ -198,5 +215,67 @@ describe('useExamSessionStore', () => {
 
     useExamSessionStore.getState().clearStorageError();
     expect(useExamSessionStore.getState().storageError).toBeNull();
+  });
+
+  it('問題ごとに正誤（correct/incorrect）を記録・切り替え・解除でき、localStorageへ保存される', () => {
+    const store = useExamSessionStore.getState();
+
+    store.toggleQuestionGrade('sec-1-main-q1', 'correct');
+    store.toggleQuestionGrade('sec-1-main-q2', 'incorrect');
+    expect(useExamSessionStore.getState().gradesByQuestion).toEqual({
+      'sec-1-main-q1': 'correct',
+      'sec-1-main-q2': 'incorrect',
+    });
+
+    const saved = window.localStorage.getItem(ACTIVE_EXAM_STORAGE_KEY);
+    expect(saved).toContain('"sec-1-main-q1":"correct"');
+    expect(saved).toContain('"sec-1-main-q2":"incorrect"');
+
+    // 別結果へ上書き
+    store.toggleQuestionGrade('sec-1-main-q1', 'incorrect');
+    expect(useExamSessionStore.getState().gradesByQuestion['sec-1-main-q1']).toBe(
+      'incorrect',
+    );
+
+    // 同じ結果を押すと未採点へ戻る
+    store.toggleQuestionGrade('sec-1-main-q1', 'incorrect');
+    expect(
+      useExamSessionStore.getState().gradesByQuestion['sec-1-main-q1'],
+    ).toBeUndefined();
+
+    // 不正な設問IDは無視される
+    store.toggleQuestionGrade('invalid-question-id', 'correct');
+    expect(
+      useExamSessionStore.getState().gradesByQuestion['invalid-question-id'],
+    ).toBeUndefined();
+  });
+
+  it('completeGradingでは結果シート出力用に手書き座標を保持し、resetSessionで破棄される', () => {
+    const store = useExamSessionStore.getState();
+    store.startExam();
+    store.addStroke(makeStroke('s-for-sheet'));
+    store.startGrading();
+    store.toggleQuestionGrade('sec-1-main-q1', 'correct');
+
+    store.completeGrading('result-final-1');
+
+    const atResult = useExamSessionStore.getState();
+    expect(atResult.phase).toBe('result');
+    expect(atResult.lastCompletedResultId).toBe('result-final-1');
+    expect(atResult.historiesByQuestion['sec-1-main-q1']?.strokes).toHaveLength(
+      1,
+    );
+
+    const savedAtResult = window.localStorage.getItem(ACTIVE_EXAM_STORAGE_KEY);
+    expect(savedAtResult).toContain('"phase":"result"');
+    expect(savedAtResult).toContain('"lastCompletedResultId":"result-final-1"');
+    expect(savedAtResult).toContain('s-for-sheet');
+
+    // トップへ戻る（resetSession）タイミングで手書き座標を破棄
+    store.resetSession();
+    expect(useExamSessionStore.getState().historiesByQuestion).toEqual({});
+    expect(window.localStorage.getItem(ACTIVE_EXAM_STORAGE_KEY)).not.toContain(
+      's-for-sheet',
+    );
   });
 });

@@ -1,0 +1,167 @@
+import type { ExamResultRecord } from '@/types/examResult';
+import {
+  calculateScorePercentage,
+  formatCompletedAt,
+} from '@/utils/examResult';
+import { formatScoreFraction } from '@/utils/scoring';
+
+interface ResultScreenProps {
+  record: ExamResultRecord;
+  storageError?: string | null;
+  onReturnTop: () => void;
+}
+
+export function ResultScreen({
+  record,
+  storageError,
+  onReturnTop,
+}: ResultScreenProps) {
+  const percentage = calculateScorePercentage(
+    record.totalEarned,
+    record.totalMax,
+  );
+
+  return (
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-6 md:px-6 md:py-8">
+      <section
+        aria-label="合計得点"
+        className="border border-foreground/20 bg-background p-6 text-center shadow-xs"
+      >
+        <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
+          <span className="border border-border px-2 py-0.5 text-foreground">
+            {record.templateName}
+          </span>
+          <span>採点結果</span>
+          <span className="tabular-nums">
+            {formatCompletedAt(record.completedAt)}
+          </span>
+        </div>
+
+        <p className="mt-4 text-4xl font-bold tracking-wider tabular-nums text-foreground md:text-5xl">
+          <span>{record.totalEarned}</span>
+          <span className="mx-1.5 text-2xl font-normal text-muted-foreground md:text-3xl">
+            /
+          </span>
+          <span className="text-2xl font-normal text-muted-foreground md:text-3xl">
+            {record.totalMax}
+          </span>
+          <span className="ml-1 text-base font-normal text-muted-foreground">
+            点
+          </span>
+        </p>
+
+        <p className="mt-2 text-sm tabular-nums text-muted-foreground">
+          得点率 {percentage.toFixed(1)}%
+        </p>
+
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-border pt-3 text-xs tabular-nums text-muted-foreground">
+          <span>
+            正解 <strong className="text-red-700">{record.correctCount}</strong>
+            問
+          </span>
+          <span>
+            不正解{' '}
+            <strong className="text-blue-700">{record.incorrectCount}</strong>問
+          </span>
+          {record.ungradedCount > 0 && (
+            <span>
+              未採点{' '}
+              <strong className="text-foreground">{record.ungradedCount}</strong>
+              問
+            </span>
+          )}
+          <span>全 {record.totalQuestions}問</span>
+        </div>
+      </section>
+
+      <section
+        aria-label="大問ごとの得点"
+        className="border border-border bg-background p-5 shadow-xs"
+      >
+        <h2 className="border-b border-border pb-2 text-sm font-bold tracking-wider text-foreground">
+          大問ごとの得点
+        </h2>
+
+        <ul className="divide-y divide-border">
+          {record.majorSections.map((major) => {
+            const majorRatio =
+              major.max > 0 ? Math.min(100, (major.earned / major.max) * 100) : 0;
+            const hasSubLabels = major.subSections.some(
+              (sub) => sub.label !== undefined,
+            );
+
+            return (
+              <li
+                key={major.majorSectionId}
+                data-result-section={major.majorSectionId}
+                className="py-3"
+              >
+                <div className="flex items-center justify-between gap-4 text-sm">
+                  <span className="font-bold text-foreground">
+                    {major.label}
+                  </span>
+                  <span className="font-bold tabular-nums text-foreground">
+                    {formatScoreFraction(major)}
+                    <span className="ml-0.5 text-xs font-normal text-muted-foreground">
+                      点
+                    </span>
+                  </span>
+                </div>
+
+                <div
+                  className="mt-1.5 h-1.5 w-full bg-neutral-200"
+                  aria-hidden="true"
+                >
+                  <div
+                    className="h-full bg-foreground/80"
+                    style={{ width: `${majorRatio}%` }}
+                  />
+                </div>
+
+                {hasSubLabels && (
+                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 pl-2 text-xs">
+                    {major.subSections.map((sub) => (
+                      <span
+                        key={sub.subSectionId}
+                        data-result-subsection={sub.subSectionId}
+                        className="inline-flex items-center gap-1.5 tabular-nums text-muted-foreground"
+                      >
+                        {sub.label && (
+                          <span className="border border-foreground/60 px-1 py-0.5 text-[11px] leading-none text-foreground">
+                            {sub.label}
+                          </span>
+                        )}
+                        <span className="font-medium text-foreground">
+                          {formatScoreFraction(sub)}
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      {storageError && (
+        <p role="alert" className="text-center text-xs text-destructive">
+          {storageError}
+        </p>
+      )}
+
+      <div className="flex flex-col items-center gap-2 pt-1">
+        <p className="text-center text-xs text-muted-foreground">
+          トップへ戻ると今回の手書きデータは破棄されます（採点結果は履歴として保存されます）。
+        </p>
+        <button
+          type="button"
+          onClick={onReturnTop}
+          className="min-w-52 cursor-pointer rounded-none border border-foreground bg-foreground px-8 py-3 text-sm font-medium tracking-widest text-background transition-colors touch-manipulation hover:bg-foreground/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          トップへ戻る
+        </button>
+      </div>
+    </div>
+  );
+}

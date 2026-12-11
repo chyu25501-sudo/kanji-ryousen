@@ -1,17 +1,69 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { ExamScreen } from '@/components/ExamScreen';
+import { ResultScreen } from '@/components/ResultScreen';
 import { TopScreen } from '@/components/TopScreen';
-import { useExamSessionStore } from '@/stores/examSessionStore';
+import { useExamHistoryStore } from '@/stores/examHistoryStore';
+import {
+  resolveActiveTemplate,
+  useExamSessionStore,
+} from '@/stores/examSessionStore';
 import { cn } from '@/utils/cn';
+import {
+  buildExamResultRecord,
+  countUngradedQuestions,
+} from '@/utils/examResult';
+
+type ActiveDialog = 'finish-exam' | 'finalize-grading' | null;
 
 export default function App() {
   const phase = useExamSessionStore((state) => state.phase);
+  const templateId = useExamSessionStore((state) => state.templateId);
+  const gradesByQuestion = useExamSessionStore(
+    (state) => state.gradesByQuestion,
+  );
+  const lastCompletedResultId = useExamSessionStore(
+    (state) => state.lastCompletedResultId,
+  );
   const startExam = useExamSessionStore((state) => state.startExam);
   const startGrading = useExamSessionStore((state) => state.startGrading);
-  const [isFinishDialogOpen, setIsFinishDialogOpen] = useState(false);
+  const completeGrading = useExamSessionStore((state) => state.completeGrading);
+  const resetSession = useExamSessionStore((state) => state.resetSession);
+
+  const addHistoryRecord = useExamHistoryStore((state) => state.addRecord);
+  const historyStorageError = useExamHistoryStore(
+    (state) => state.storageError,
+  );
+  const latestResultRecord = useExamHistoryStore((state) =>
+    lastCompletedResultId
+      ? state.records.find((record) => record.id === lastCompletedResultId)
+      : undefined,
+  );
+
+  const [activeDialog, setActiveDialog] = useState<ActiveDialog>(null);
 
   const isCompactLayout = phase === 'exam' || phase === 'grading';
+  const showResultScreen = phase === 'result' && latestResultRecord !== undefined;
+
+  const finalizeNotice = useMemo(() => {
+    if (activeDialog !== 'finalize-grading') {
+      return undefined;
+    }
+    const template = resolveActiveTemplate(templateId);
+    const ungradedCount = countUngradedQuestions(template, gradesByQuestion);
+    if (ungradedCount > 0) {
+      return `未採点の問題が${ungradedCount}問あります（未採点は0点として集計されます）。確定するとこの試験の採点内容をあとから変更できません。`;
+    }
+    return '確定するとこの試験の採点内容をあとから変更できません。';
+  }, [activeDialog, templateId, gradesByQuestion]);
+
+  const handleConfirmFinalizeGrading = () => {
+    const template = resolveActiveTemplate(templateId);
+    const record = buildExamResultRecord(template, gradesByQuestion);
+    addHistoryRecord(record);
+    completeGrading(record.id);
+    setActiveDialog(null);
+  };
 
   return (
     <div
@@ -40,7 +92,7 @@ export default function App() {
         {phase === 'exam' && (
           <button
             type="button"
-            onClick={() => setIsFinishDialogOpen(true)}
+            onClick={() => setActiveDialog('finish-exam')}
             className="cursor-pointer rounded-none border-2 border-red-600 bg-background px-3 py-1 text-xs font-bold tracking-wider text-red-700 transition-colors touch-manipulation hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
           >
             採点する
@@ -48,22 +100,36 @@ export default function App() {
         )}
 
         {phase === 'grading' && (
-          <span className="border border-red-600/60 bg-red-50 px-2.5 py-0.5 text-xs font-bold tracking-wider text-red-700">
-            自己採点
-          </span>
+          <button
+            type="button"
+            onClick={() => setActiveDialog('finalize-grading')}
+            className="cursor-pointer rounded-none border-2 border-red-600 bg-background px-3 py-1 text-xs font-bold tracking-wider text-red-700 transition-colors touch-manipulation hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+          >
+            採点を確定
+          </button>
         )}
       </header>
 
       <main
         className={cn(
           'flex-1 min-h-0 flex',
-          isCompactLayout ? 'flex-col' : 'items-center justify-center p-6',
+          isCompactLayout
+            ? 'flex-col'
+            : showResultScreen
+              ? 'flex-col bg-neutral-100'
+              : 'items-center justify-center p-6',
         )}
       >
-        {phase === 'idle' ? (
-          <TopScreen onStartExam={startExam} />
-        ) : (
+        {showResultScreen ? (
+          <ResultScreen
+            record={latestResultRecord}
+            storageError={historyStorageError}
+            onReturnTop={() => resetSession()}
+          />
+        ) : phase === 'exam' || phase === 'grading' ? (
           <ExamScreen mode={phase === 'grading' ? 'grading' : 'solving'} />
+        ) : (
+          <TopScreen onStartExam={startExam} />
         )}
       </main>
 
@@ -79,13 +145,21 @@ export default function App() {
       </footer>
 
       <ConfirmDialog
-        open={isFinishDialogOpen}
+        open={activeDialog === 'finish-exam'}
         message="試験を終了して、自己採点へ移りますか？"
         onConfirm={() => {
-          setIsFinishDialogOpen(false);
+          setActiveDialog(null);
           startGrading();
         }}
-        onCancel={() => setIsFinishDialogOpen(false)}
+        onCancel={() => setActiveDialog(null)}
+      />
+
+      <ConfirmDialog
+        open={activeDialog === 'finalize-grading'}
+        message="採点を確定して結果を表示しますか？"
+        description={finalizeNotice}
+        onConfirm={handleConfirmFinalizeGrading}
+        onCancel={() => setActiveDialog(null)}
       />
     </div>
   );

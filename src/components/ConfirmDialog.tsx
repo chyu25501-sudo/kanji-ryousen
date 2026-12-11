@@ -3,6 +3,7 @@ import { useEffect, useId } from 'react';
 interface ConfirmDialogProps {
   open: boolean;
   message: string;
+  description?: string;
   confirmLabel?: string;
   cancelLabel?: string;
   onConfirm: () => void;
@@ -12,12 +13,14 @@ interface ConfirmDialogProps {
 export function ConfirmDialog({
   open,
   message,
+  description,
   confirmLabel = 'はい',
   cancelLabel = 'いいえ',
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
   const messageId = useId();
+  const descriptionId = useId();
 
   useEffect(() => {
     if (!open) {
@@ -46,14 +49,24 @@ export function ConfirmDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby={messageId}
+        aria-describedby={description ? descriptionId : undefined}
         className="w-full max-w-sm rounded-none border border-foreground/20 bg-background p-6 shadow-lg"
       >
         <p
           id={messageId}
-          className="text-center text-sm leading-relaxed text-foreground md:text-base"
+          className="text-center text-sm font-medium leading-relaxed text-foreground md:text-base"
         >
           {message}
         </p>
+
+        {description && (
+          <p
+            id={descriptionId}
+            className="mt-3 border border-border bg-muted/40 px-3 py-2 text-xs leading-relaxed text-muted-foreground"
+          >
+            {description}
+          </p>
+        )}
 
         <div className="mt-6 flex items-center justify-center gap-3">
           <button
