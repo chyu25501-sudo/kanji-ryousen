@@ -4,6 +4,7 @@ import {
   buildExamResultRecord,
   calculateScorePercentage,
   countUngradedQuestions,
+  evaluatePassStatus,
   normalizeExamResultRecord,
 } from './examResult';
 
@@ -28,6 +29,7 @@ describe('examResult utilities', () => {
       templateName: '一級',
       totalEarned: 4,
       totalMax: 200,
+      passingScore: 160,
       totalQuestions: 130,
       correctCount: 3,
       incorrectCount: 1,
@@ -54,6 +56,11 @@ describe('examResult utilities', () => {
     expect(calculateScorePercentage(160, 200)).toBe(80);
     expect(calculateScorePercentage(161, 200)).toBe(80.5);
     expect(calculateScorePercentage(0, 0)).toBe(0);
+
+    expect(evaluatePassStatus(160, 160)).toBe('passed');
+    expect(evaluatePassStatus(185, 160)).toBe('passed');
+    expect(evaluatePassStatus(159, 160)).toBe('failed');
+    expect(evaluatePassStatus(100, undefined)).toBeUndefined();
   });
 
   it('normalizeExamResultRecordは有効なレコードを復元し不正データを除外する', () => {

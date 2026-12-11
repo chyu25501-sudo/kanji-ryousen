@@ -64,4 +64,51 @@ describe('validateExamTemplate', () => {
       expect(result.errors.some((message) => message.includes('設問番号形式'))).toBe(true);
     }
   });
+
+  it('合格点は未設定・満点以下の正の整数を許容し、範囲外や非整数を拒否する', () => {
+    const base = {
+      version: 1,
+      id: 'custom-pass-test',
+      name: '合格点テスト',
+      isBuiltIn: false,
+      majorSections: [
+        {
+          id: 'sec-1',
+          label: '（一）',
+          subSections: [
+            {
+              id: 'sec-1-main',
+              questionCount: 10,
+              pointsPerQuestion: 2,
+              numberingStyle: 'number',
+            },
+          ],
+        },
+      ],
+    };
+
+    // 合格点未設定
+    const withoutPassing = validateExamTemplate(base);
+    expect(withoutPassing.ok).toBe(true);
+    if (withoutPassing.ok) {
+      expect(withoutPassing.template.passingScore).toBeUndefined();
+    }
+
+    // 任意の合格点（満点20に対して16）
+    const withPassing = validateExamTemplate({ ...base, passingScore: 16 });
+    expect(withPassing.ok).toBe(true);
+    if (withPassing.ok) {
+      expect(withPassing.template.passingScore).toBe(16);
+    }
+
+    // 満点超過（21）や 0 / 小数は拒否
+    const overMax = validateExamTemplate({ ...base, passingScore: 21 });
+    expect(overMax.ok).toBe(false);
+
+    const zeroPassing = validateExamTemplate({ ...base, passingScore: 0 });
+    expect(zeroPassing.ok).toBe(false);
+
+    const decimalPassing = validateExamTemplate({ ...base, passingScore: 15.5 });
+    expect(decimalPassing.ok).toBe(false);
+  });
 });

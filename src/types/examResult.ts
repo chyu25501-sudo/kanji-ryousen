@@ -11,6 +11,7 @@ export interface ExamResultRecord {
   completedAt: string;
   totalEarned: number;
   totalMax: number;
+  passingScore?: number;
   totalQuestions: number;
   correctCount: number;
   incorrectCount: number;

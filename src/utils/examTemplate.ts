@@ -135,6 +135,9 @@ export function getTemplateSummary(template: ExamTemplate): ExamTemplateSummary 
     majorSectionCount: template.majorSections.length,
     totalQuestions,
     totalPoints,
+    ...(template.passingScore !== undefined
+      ? { passingScore: template.passingScore }
+      : {}),
   };
 }
 

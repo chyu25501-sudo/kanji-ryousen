@@ -86,25 +86,31 @@ describe('examTemplateRepository', () => {
       level1.name = '改ざんテスト';
     }
     expect(repo.getTemplateById(KANKEN_LEVEL_1_TEMPLATE_ID)?.name).toBe('一級');
+    expect(repo.getTemplateById(KANKEN_LEVEL_1_TEMPLATE_ID)?.passingScore).toBe(160);
     expect(repo.getTemplateById(KANKEN_PRE_1_TEMPLATE_ID)?.name).toBe('準一級');
+    expect(repo.getTemplateById(KANKEN_PRE_1_TEMPLATE_ID)?.passingScore).toBe(160);
   });
 
   it('カスタムテンプレートの作成・更新・一覧取得・削除ができる', () => {
     const repo = createExamTemplateRepository(storage);
 
+    // 合格点なしのカスタムテンプレート
     const created = repo.saveCustomTemplate(createSampleCustomTemplate());
     expect(created.ok).toBe(true);
     expect(repo.listTemplates()).toHaveLength(BUILT_IN_TEMPLATES.length + 1);
     expect(repo.listCustomTemplates()).toHaveLength(1);
     expect(repo.getTemplateById('custom-practice-1')?.isBuiltIn).toBe(false);
+    expect(repo.getTemplateById('custom-practice-1')?.passingScore).toBeUndefined();
 
-    // 同じIDで更新
-    const updated = repo.saveCustomTemplate(
-      createSampleCustomTemplate('custom-practice-1', '自作模試（改）'),
-    );
+    // 同じIDで合格点ありへ更新
+    const updated = repo.saveCustomTemplate({
+      ...createSampleCustomTemplate('custom-practice-1', '自作模試（改）'),
+      passingScore: 24,
+    });
     expect(updated.ok).toBe(true);
     expect(repo.listCustomTemplates()).toHaveLength(1);
     expect(repo.getTemplateById('custom-practice-1')?.name).toBe('自作模試（改）');
+    expect(repo.getTemplateById('custom-practice-1')?.passingScore).toBe(24);
 
     // 削除
     expect(repo.deleteCustomTemplate('custom-practice-1')).toBe(true);

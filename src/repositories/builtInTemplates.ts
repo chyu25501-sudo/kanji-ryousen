@@ -11,6 +11,7 @@ export const KANKEN_LEVEL_1_TEMPLATE: ExamTemplate = {
   id: KANKEN_LEVEL_1_TEMPLATE_ID,
   name: '一級',
   isBuiltIn: true,
+  passingScore: 160,
   majorSections: [
     {
       id: 'sec-1',
@@ -144,6 +145,7 @@ export const KANKEN_PRE_1_TEMPLATE: ExamTemplate = {
   id: KANKEN_PRE_1_TEMPLATE_ID,
   name: '準一級',
   isBuiltIn: true,
+  passingScore: 160,
   majorSections: [
     {
       id: 'sec-1',

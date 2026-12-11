@@ -168,6 +168,24 @@ export function validateExamTemplate(input: unknown): TemplateValidationResult {
     });
   }
 
+  if (input.passingScore !== undefined) {
+    const totalPoints = validatedMajorSections.reduce(
+      (sum, major) =>
+        sum +
+        major.subSections.reduce(
+          (subSum, sub) => subSum + sub.questionCount * sub.pointsPerQuestion,
+          0,
+        ),
+      0,
+    );
+
+    if (!isPositiveInteger(input.passingScore)) {
+      errors.push('合格点は1以上の整数で指定してください。');
+    } else if (totalPoints > 0 && input.passingScore > totalPoints) {
+      errors.push(`合格点は満点（${totalPoints}点）以下で指定してください。`);
+    }
+  }
+
   if (errors.length > 0) {
     return { ok: false, errors };
   }
@@ -179,6 +197,9 @@ export function validateExamTemplate(input: unknown): TemplateValidationResult {
       id: (input.id as string).trim(),
       name: (input.name as string).trim(),
       isBuiltIn: input.isBuiltIn as boolean,
+      ...(typeof input.passingScore === 'number'
+        ? { passingScore: input.passingScore }
+        : {}),
       majorSections: validatedMajorSections,
       ...(isNonEmptyString(input.createdAt)
         ? { createdAt: input.createdAt }

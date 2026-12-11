@@ -26,6 +26,8 @@ describe('ResultScreen', () => {
     expect(totalSection).toHaveTextContent('一級');
     expect(totalSection).toHaveTextContent('6/200点');
     expect(totalSection).toHaveTextContent('得点率 3.0%');
+    expect(totalSection).toHaveTextContent('不合格');
+    expect(totalSection).toHaveTextContent('合格点 160点（あと154点）');
     expect(totalSection).toHaveTextContent('正解 4問');
     expect(totalSection).toHaveTextContent('不正解 1問');
     expect(totalSection).toHaveTextContent('未採点 125問');
@@ -49,5 +51,34 @@ describe('ResultScreen', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'トップへ戻る' }));
     expect(onReturnTop).toHaveBeenCalledTimes(1);
+  });
+
+  it('合格点に達している場合は「合格」を表示し、合格点未設定の場合は合否を表示しない', () => {
+    const passedRecord = {
+      ...buildExamResultRecord(
+        KANKEN_LEVEL_1_TEMPLATE,
+        {},
+        '2026-12-11T16:10:00.000Z',
+        'res-pass',
+      ),
+      totalEarned: 160,
+    };
+
+    const { rerender } = render(
+      <ResultScreen record={passedRecord} onReturnTop={vi.fn()} />,
+    );
+    const totalSection = screen.getByRole('region', { name: '合計得点' });
+    expect(totalSection).toHaveTextContent('合格');
+    expect(totalSection).toHaveTextContent('合格点 160点');
+    expect(totalSection).not.toHaveTextContent('不合格');
+    expect(totalSection).not.toHaveTextContent('あと');
+
+    const noPassScoreRecord = {
+      ...passedRecord,
+      passingScore: undefined,
+    };
+    rerender(<ResultScreen record={noPassScoreRecord} onReturnTop={vi.fn()} />);
+    expect(totalSection).not.toHaveTextContent('合格');
+    expect(totalSection).not.toHaveTextContent('不合格');
   });
 });

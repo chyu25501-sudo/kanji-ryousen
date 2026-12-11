@@ -51,6 +51,9 @@ export function buildExamResultRecord(
     completedAt,
     totalEarned: summary.total.earned,
     totalMax: summary.total.max,
+    ...(template.passingScore !== undefined
+      ? { passingScore: template.passingScore }
+      : {}),
     totalQuestions: questions.length,
     correctCount,
     incorrectCount,
@@ -72,6 +75,18 @@ export function countUngradedQuestions(
     }
   }
   return ungraded;
+}
+
+export type PassStatus = 'passed' | 'failed';
+
+export function evaluatePassStatus(
+  totalEarned: number,
+  passingScore: number | undefined,
+): PassStatus | undefined {
+  if (passingScore === undefined) {
+    return undefined;
+  }
+  return totalEarned >= passingScore ? 'passed' : 'failed';
 }
 
 export function calculateScorePercentage(earned: number, max: number): number {
@@ -159,6 +174,8 @@ export function normalizeExamResultRecord(
     typeof value.completedAt !== 'string' ||
     !isNonNegativeNumber(value.totalEarned) ||
     !isNonNegativeNumber(value.totalMax) ||
+    (value.passingScore !== undefined &&
+      !isNonNegativeNumber(value.passingScore)) ||
     !isNonNegativeNumber(value.totalQuestions) ||
     !isNonNegativeNumber(value.correctCount) ||
     !isNonNegativeNumber(value.incorrectCount) ||
@@ -193,6 +210,9 @@ export function normalizeExamResultRecord(
     completedAt: value.completedAt,
     totalEarned: value.totalEarned,
     totalMax: value.totalMax,
+    ...(typeof value.passingScore === 'number'
+      ? { passingScore: value.passingScore }
+      : {}),
     totalQuestions: value.totalQuestions,
     correctCount: value.correctCount,
     incorrectCount: value.incorrectCount,

@@ -22,13 +22,14 @@ describe('examTemplate utilities', () => {
     expect(formatQuestionNumber(46, 'katakana')).toBe('ア2');
   });
 
-  it('一級テンプレートは大問9・全130問・合計200点の構成である', () => {
+  it('一級テンプレートは大問9・全130問・合計200点・合格点160点の構成である', () => {
     const summary = getTemplateSummary(KANKEN_LEVEL_1_TEMPLATE);
 
     expect(summary).toEqual({
       majorSectionCount: 9,
       totalQuestions: 130,
       totalPoints: 200,
+      passingScore: 160,
     });
   });
 
@@ -101,11 +102,12 @@ describe('examTemplate utilities', () => {
     expect(findQuestionById(KANKEN_LEVEL_1_TEMPLATE, 'unknown-id')).toBeUndefined();
   });
 
-  it('準一級テンプレートは大問10・全130問・合計200点で、大問（十）問2のみカタカナ採番である', () => {
+  it('準一級テンプレートは大問10・全130問・合計200点・合格点160点で、大問（十）問2のみカタカナ採番である', () => {
     expect(getTemplateSummary(KANKEN_PRE_1_TEMPLATE)).toEqual({
       majorSectionCount: 10,
       totalQuestions: 130,
       totalPoints: 200,
+      passingScore: 160,
     });
 
     const questions = expandTemplateQuestions(KANKEN_PRE_1_TEMPLATE);

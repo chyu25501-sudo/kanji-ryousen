@@ -1,6 +1,8 @@
 import type { ExamResultRecord } from '@/types/examResult';
+import { cn } from '@/utils/cn';
 import {
   calculateScorePercentage,
+  evaluatePassStatus,
   formatCompletedAt,
 } from '@/utils/examResult';
 import { formatScoreFraction } from '@/utils/scoring';
@@ -20,6 +22,14 @@ export function ResultScreen({
     record.totalEarned,
     record.totalMax,
   );
+  const passStatus = evaluatePassStatus(
+    record.totalEarned,
+    record.passingScore,
+  );
+  const pointsShort =
+    record.passingScore !== undefined
+      ? Math.max(0, record.passingScore - record.totalEarned)
+      : 0;
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-6 md:px-6 md:py-8">
@@ -53,6 +63,28 @@ export function ResultScreen({
         <p className="mt-2 text-sm tabular-nums text-muted-foreground">
           得点率 {percentage.toFixed(1)}%
         </p>
+
+        {passStatus !== undefined && record.passingScore !== undefined && (
+          <div
+            data-pass-status={passStatus}
+            className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs tabular-nums"
+          >
+            <span
+              className={cn(
+                'border-2 px-3 py-0.5 text-sm font-bold tracking-widest',
+                passStatus === 'passed'
+                  ? 'border-red-600 bg-red-50 text-red-700'
+                  : 'border-blue-700 bg-blue-50 text-blue-800',
+              )}
+            >
+              {passStatus === 'passed' ? '合格' : '不合格'}
+            </span>
+            <span className="text-muted-foreground">
+              合格点 {record.passingScore}点
+              {passStatus === 'failed' ? `（あと${pointsShort}点）` : ''}
+            </span>
+          </div>
+        )}
 
         <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-border pt-3 text-xs tabular-nums text-muted-foreground">
           <span>
